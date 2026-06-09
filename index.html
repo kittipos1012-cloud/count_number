@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เกมทายตัวเลขแสนสนุก</title>
+    <title>เกมทายตัวเลขแบบจับเวลา</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #74b9ff, #a29bfe);
+            background: linear-gradient(135deg, #11998e, #38ef7d);
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -27,13 +27,28 @@
 
         h1 {
             color: #2d3436;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
         }
 
         p {
             color: #636e72;
             font-size: 1.1rem;
+            margin-bottom: 20px;
         }
+
+        /* โซนแสดงเวลาและสถิติ */
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            background-color: #f1f2f6;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .timer-box { color: #e74c3c; }
+        .best-box { color: #2ecc71; }
 
         input[type="number"] {
             width: 120px;
@@ -48,11 +63,11 @@
         }
 
         input[type="number"]:focus {
-            border-color: #6c5ce7;
+            border-color: #11998e;
         }
 
         button {
-            background-color: #6c5ce7;
+            background-color: #11998e;
             color: white;
             border: none;
             padding: 10px 25px;
@@ -65,7 +80,7 @@
         }
 
         button:hover {
-            background-color: #5b4cc4;
+            background-color: #10867d;
         }
 
         .message {
@@ -85,11 +100,11 @@
         }
 
         #restartBtn {
-            background-color: #00cec9;
+            background-color: #f39c12;
             display: none;
         }
         #restartBtn:hover {
-            background-color: #00b894;
+            background-color: #d35400;
         }
     </style>
 </head>
@@ -97,8 +112,13 @@
 
 <div class="game-container">
     <h1>ทายตัวเลข!</h1>
-    <p>ระบบได้สุ่มตัวเลขระหว่าง <b>1 ถึง 100</b> ไว้แล้ว ลองทายซิว่าเป็นเลขอะไร?</p>
+    <p>สุ่มเลข <b>1 ถึง 100</b> รีบทำเวลาเร็วเข้า!</p>
     
+    <div class="stats-container">
+        <div class="timer-box">เวลา: <span id="timer">0</span> วินาที</div>
+        <div class="best-box">สถิติดีสุด: <span id="bestTime">--</span> วิ</div>
+    </div>
+
     <input type="number" id="guessInput" min="1" max="100" placeholder="ใส่ตัวเลข">
     <button id="guessBtn" onclick="checkGuess()">ส่งคำตอบ</button>
     <button id="restartBtn" onclick="initGame()">เล่นอีกครั้ง</button>
@@ -108,34 +128,67 @@
 </div>
 
 <script>
-    // ประกาศตัวแปร global
     let targetNumber;
     let attemptsCount;
+    let timerInterval;
+    let secondsPassed;
+    let isGameActive = false;
 
     // ฟังก์ชันเริ่มต้นเกมใหม่
     function initGame() {
-        targetNumber = Math.floor(Math.random() * 100) + 1; // สุ่มเลข 1-100
+        targetNumber = Math.floor(Math.random() * 100) + 1;
         attemptsCount = 0;
+        secondsPassed = 0;
+        isGameActive = true;
         
+        // เคลียร์ค่าหน้าจอ
         document.getElementById("guessInput").value = "";
         document.getElementById("guessInput").disabled = false;
         document.getElementById("guessBtn").style.display = "block";
         document.getElementById("restartBtn").style.display = "none";
-        
         document.getElementById("message").textContent = "";
         document.getElementById("message").className = "message";
         document.getElementById("attempts").textContent = "";
+        document.getElementById("timer").textContent = "0";
+
+        // แสดงสถิติเก่าถ้ามี
+        displayBestTime();
+
+        // รีเซ็ตและเริ่มนับเวลาใหม่ (ล้างของเก่าออกก่อนเผื่อกดซ้ำ)
+        clearInterval(timerInterval);
+        timerInterval = setInterval(updateTimer, 1000);
+        
+        document.getElementById("guessInput").focus();
+    }
+
+    // ฟังก์ชันอัปเดตเวลาทุกๆ 1 วินาที
+    function updateTimer() {
+        if (isGameActive) {
+            secondsPassed++;
+            document.getElementById("timer").textContent = secondsPassed;
+        }
+    }
+
+    // ฟังก์ชันแสดงสถิติเวลาที่ดีที่สุด
+    function displayBestTime() {
+        const bestTime = localStorage.getItem("bestGuessTime");
+        if (bestTime) {
+            document.getElementById("bestTime").textContent = bestTime;
+        } else {
+            document.getElementById("bestTime").textContent = "--";
+        }
     }
 
     // ฟังก์ชันตรวจสอบคำตอบ
     function checkGuess() {
+        if (!isGameActive) return;
+
         const inputElement = document.getElementById("guessInput");
         const messageElement = document.getElementById("message");
         const attemptsElement = document.getElementById("attempts");
         
         const userGuess = parseInt(inputElement.value);
 
-        // ตรวจสอบว่าผู้ใช้กรอกตัวเลขถูกต้องไหม
         if (isNaN(userGuess) || userGuess < 1 || userGuess > 100) {
             messageElement.textContent = "กรุณาใส่ตัวเลขระหว่าง 1 ถึง 100 เท่านั้นนะ!";
             messageElement.className = "message hint";
@@ -144,7 +197,6 @@
 
         attemptsCount++;
 
-        // ตรวจสอบเงื่อนไขการทาย
         if (userGuess === targetNumber) {
             messageElement.textContent = `ถูกต้องแล้วครับ! 🎉 เลขคือ ${targetNumber}`;
             messageElement.className = "message success";
@@ -158,24 +210,35 @@
         }
 
         attemptsElement.textContent = `คุณทายไปแล้ว ${attemptsCount} ครั้ง`;
-        inputElement.value = ""; // เคลียร์ช่องใส่อักษรหลังกดส่ง
-        inputElement.focus(); // ให้เคอร์เซอร์กลับไปอยู่ที่ช่องกรอกตัวเลข
+        inputElement.value = "";
+        inputElement.focus();
     }
 
-    // ฟังก์ชันเมื่อจบเกม (ทายถูก)
+    // ฟังก์ชันเมื่อจบเกม
     function endGame() {
+        isGameActive = false;
+        clearInterval(timerInterval); // หยุดเวลา
+
         document.getElementById("guessInput").disabled = true;
         document.getElementById("guessBtn").style.display = "none";
         document.getElementById("restartBtn").style.display = "block";
+
+        // บันทึกสถิติลง LocalStorage (เก็บเฉพาะเวลาที่น้อยที่สุด)
+        const currentBest = localStorage.getItem("bestGuessTime");
+        if (!currentBest || secondsPassed < parseInt(currentBest)) {
+            localStorage.setItem("bestGuessTime", secondsPassed);
+            document.getElementById("message").innerHTML += "<br><small>⭐ ทำลายสถิติใหม่สำเร็จ! ⭐</small>";
+            displayBestTime();
+        }
     }
 
-    // เปิดเกมครั้งแรกเมื่อโหลดหน้าเว็บ
+    // เปิดเกมครั้งแรก
     window.onload = initGame;
 
-    // รองรับการกดปุ่ม Enter ในช่องกรอกตัวเลข
+    // รองรับการกดปุ่ม Enter
     document.getElementById("guessInput").addEventListener("keypress", function(event) {
         if (event.key === "Enter") {
-            if (document.getElementById("guessBtn").style.display !== "none") {
+            if (isGameActive) {
                 checkGuess();
             }
         }
